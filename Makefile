@@ -4,7 +4,7 @@
 # ==============================================================================
 
 CC ?= clang
-TCLSH ?= /opt/homebrew/opt/tcl-tk@8/bin/tclsh
+TCLSH ?= $(or $(wildcard /opt/homebrew/opt/tcl-tk@8/bin/tclsh),tclsh)
 
 UNAME_S := $(shell uname -s)
 

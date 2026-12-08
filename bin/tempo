@@ -78,7 +78,11 @@ set interactive 0
 
 if {$argc > 0} {
     set first_arg [lindex $argv 0]
-    if {$first_arg eq "-f" && $argc > 1} {
+    if {$first_arg eq "-f"} {
+        if {$argc < 2 || [lindex $argv 1] eq ""} {
+            puts stderr "Error: -f requires a non-empty script path"
+            exit 1
+        }
         set script_file [lindex $argv 1]
     } elseif {$first_arg eq "-i"} {
         set interactive 1

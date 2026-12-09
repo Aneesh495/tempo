@@ -11,7 +11,8 @@ UNAME_S := $(shell uname -s)
 # Detect Tcl include directory
 TCL_INC ?= $(shell if [ -d /opt/homebrew/opt/tcl-tk@8/include/tcl-tk ]; then echo /opt/homebrew/opt/tcl-tk@8/include/tcl-tk; elif [ -d /usr/include/tcl8.6 ]; then echo /usr/include/tcl8.6; else echo /usr/include; fi)
 
-CFLAGS ?= -O3 -Wall -fPIC -I$(TCL_INC)
+CFLAGS ?= -O3 -Wall -fPIC
+CPPFLAGS ?=
 
 ifeq ($(UNAME_S),Darwin)
     SHLIB_EXT := dylib
@@ -32,7 +33,7 @@ accel: $(TARGET)
 
 $(TARGET): $(SRC)
 	@mkdir -p src/c
-	$(CC) $(CFLAGS) $(SHLIB_FLAGS) $< -o $@
+	$(CC) $(CPPFLAGS) -I"$(TCL_INC)" $(CFLAGS) $(SHLIB_FLAGS) $< -o $@
 	@echo "[BUILD] Built native C acceleration library: $@"
 
 test: accel

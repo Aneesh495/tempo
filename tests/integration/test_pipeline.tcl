@@ -104,6 +104,18 @@ source [file join $root_dir "src" "sim" "vcd.tcl"]
     set rpt [$rep_eng format_report 1 "max"]
     ::tempo::test::assert_true [regexp {TEMPO STATIC TIMING ANALYSIS REPORT} $rpt]
 
+    foreach delay_type {max min} {
+        set paths [$rep_eng get_critical_paths 20 $delay_type]
+        foreach path $paths {
+            ::tempo::test::assert_true [expr {abs([dict get $path arrival_time]) < 1.0e29}] "Do not report unset arrival times"
+        }
+        set report [$rep_eng format_report 1 $delay_type]
+        if {[llength $paths] == 0} {
+            ::tempo::test::assert_true [string match "*No paths with initialized timing*" $report]
+            ::tempo::test::assert_true [expr {![string match "*Slack =*" $report]}]
+        }
+    }
+
     # 11. Design Rule Checking (DRC)
     set drc [::tempo::opt::drc::DRCChecker new $nl $lib $c $fwd $tg]
     set viols [$drc check_all]

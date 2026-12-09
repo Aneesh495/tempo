@@ -38,12 +38,31 @@ namespace eval ::tempo::sta::report {
 
             foreach ep $sorted_eps {
                 if {$count >= $num_paths} { break }
+                set nid [$timing_graph get_node_by_pin $ep]
+                if {![my _has_timing $nid $delay_type]} { continue }
                 set pinfo [my _backtrack_path $ep $delay_type]
                 lappend path_reports $pinfo
                 incr count
             }
 
             return $path_reports
+        }
+
+        method _has_timing {nid delay_type} {
+            set arr [$forward_prop get_arrivals $nid]
+            set rat [$backward_prop get_rats $nid]
+            if {$delay_type eq "max"} {
+                set values [list [dict get $arr late_r] [dict get $arr late_f] \
+                    [dict get $rat setup_r] [dict get $rat setup_f]]
+            } else {
+                set values [list [dict get $arr early_r] [dict get $arr early_f] \
+                    [dict get $rat hold_r] [dict get $rat hold_f]]
+            }
+            # The propagation engines reserve +/-1e30 for uninitialized times.
+            foreach time $values {
+                if {![expr {abs($time) < 1.0e29}]} { return 0 }
+            }
+            return 1
         }
 
         method _compare_slacks {endpoints_dict delay_type ep1 ep2} {
@@ -79,6 +98,7 @@ namespace eval ::tempo::sta::report {
                 foreach eid $in_edges {
                     set pred [$bg get_edge $eid]
                     set u [dict get $pred src]
+                    if {![my _has_timing $u $delay_type]} { continue }
                     set slk [expr {$delay_type eq "max" ? [$slack_calc get_setup_slack $u] : [$slack_calc get_hold_slack $u]}]
 
                     if {$slk < $worst_pred_slack} {
@@ -126,6 +146,11 @@ namespace eval ::tempo::sta::report {
             lappend lines "TEMPO STATIC TIMING ANALYSIS REPORT"
             lappend lines "Delay Type: $delay_type"
             lappend lines "================================================================================"
+
+            if {[llength $paths] == 0} {
+                lappend lines "No paths with initialized timing (arrival and required times)."
+                return [join $lines "\n"]
+            }
 
             set path_idx 1
             foreach p $paths {

@@ -45,5 +45,25 @@ source [file join $root_dir "src" "core" "accel.tcl"]
     }
 }
 
+::tempo::test::test "Retry loads the accelerator beside its source after initial fallback" {
+    set handle [file tempfile sandbox]
+    close $handle
+    file delete -- $sandbox
+    set child [interp create]
+    try {
+        file mkdir [file join $sandbox "core"] [file join $sandbox "c"]
+        set loader [file join $sandbox "core" "accel.tcl"]
+        file copy -- [file join $root_dir "src" "core" "accel.tcl"] $loader
+        interp eval $child [list source $loader]
+        ::tempo::test::assert_equal [interp eval $child {::tempo::accel::is_accelerated}] 0
+        set lib "tempo_accel[info sharedlibextension]"
+        file copy -- [file join $root_dir "src" "c" $lib] [file join $sandbox "c" $lib]
+        ::tempo::test::assert_equal [interp eval $child {::tempo::accel::init_accel}] 1
+    } finally {
+        interp delete $child
+        file delete -force -- $sandbox
+    }
+}
+
 set code [::tempo::test::report]
 exit $code

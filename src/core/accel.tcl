@@ -8,13 +8,15 @@
 
 namespace eval ::tempo::accel {
     variable c_accel_loaded 0
+    variable default_lib_dir [file normalize [file join [file dirname [info script]] ".." "c"]]
 
     proc init_accel {{dir ""}} {
         variable c_accel_loaded
+        variable default_lib_dir
         if {$c_accel_loaded} { return 1 }
 
         if {$dir eq ""} {
-            set dir [file normalize [file join [file dirname [info script]] ".." "c"]]
+            set dir $default_lib_dir
         }
 
         # Check candidate library names (.dylib on macOS, .so on Linux)

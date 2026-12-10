@@ -1,0 +1,21 @@
+name: Tempo native and Tcl tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install the Tcl compiler headers
+        run: sudo apt-get update && sudo apt-get install -y tcl8.6 tcl8.6-dev build-essential
+      - name: Build the accelerator and run unit and integration tests
+        run: make test
+      - name: Check source typography
+        run: make check

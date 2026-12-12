@@ -30,8 +30,7 @@ namespace eval ::tempo::shell {
     proc read_liberty {filepath} {
         variable current_library
         if {![file exists $filepath]} {
-            puts stderr "Error: Liberty file not found: $filepath"
-            return
+            return -code error "Liberty file not found: $filepath"
         }
         puts "Info: Reading Liberty timing library: $filepath"
         set current_library [::tempo::liberty::read_liberty_file $filepath]
@@ -43,8 +42,7 @@ namespace eval ::tempo::shell {
     proc read_verilog {filepath} {
         variable current_netlist
         if {![file exists $filepath]} {
-            puts stderr "Error: Verilog file not found: $filepath"
-            return
+            return -code error "Verilog file not found: $filepath"
         }
         puts "Info: Reading structural Verilog netlist: $filepath"
         set current_netlist [::tempo::verilog::parser::read_verilog_file $filepath]
@@ -61,8 +59,7 @@ namespace eval ::tempo::shell {
     proc read_sdc {filepath} {
         variable current_constraints
         if {![file exists $filepath]} {
-            puts stderr "Error: SDC file not found: $filepath"
-            return
+            return -code error "SDC file not found: $filepath"
         }
         puts "Info: Reading SDC constraints: $filepath"
         set current_constraints [::tempo::sdc::parser::read_sdc_file $filepath]
@@ -73,8 +70,7 @@ namespace eval ::tempo::shell {
     proc read_spef {filepath} {
         variable current_spef
         if {![file exists $filepath]} {
-            puts stderr "Error: SPEF file not found: $filepath"
-            return
+            return -code error "SPEF file not found: $filepath"
         }
         puts "Info: Reading SPEF parasitic interconnects: $filepath"
         set current_spef [::tempo::spef::parse_file $filepath]
@@ -88,8 +84,7 @@ namespace eval ::tempo::shell {
         variable current_timing_graph
 
         if {$current_library eq "" || $current_netlist eq ""} {
-            puts stderr "Error: Both Liberty library and Verilog netlist must be loaded prior to linking."
-            return
+            return -code error "Both Liberty library and Verilog netlist must be loaded prior to linking."
         }
 
         puts "Info: Linking design and constructing bipartite timing graph..."
@@ -176,8 +171,7 @@ namespace eval ::tempo::shell {
         variable current_netlist
 
         if {$current_netlist eq "" || $current_library eq ""} {
-            puts stderr "Error: Design must be loaded to report power."
-            return
+            return -code error "Design must be loaded to report power."
         }
 
         set leak_an [::tempo::power::leakage::LeakageAnalyzer new $current_netlist $current_library]
@@ -202,8 +196,7 @@ namespace eval ::tempo::shell {
         variable current_netlist
 
         if {$current_netlist eq "" || $current_library eq ""} {
-            puts stderr "Error: Design must be loaded to report area."
-            return
+            return -code error "Design must be loaded to report area."
         }
 
         set area_an [::tempo::power::area::AreaAnalyzer new $current_netlist $current_library]
@@ -231,8 +224,7 @@ namespace eval ::tempo::shell {
         variable current_netlist
 
         if {$current_netlist eq "" || $current_library eq ""} {
-            puts stderr "Error: Design must be loaded to run ATPG."
-            return
+            return -code error "Design must be loaded to run ATPG."
         }
 
         puts "Info: Initializing single stuck-at fault model..."

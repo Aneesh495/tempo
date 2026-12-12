@@ -19,3 +19,24 @@ jobs:
         run: make test
       - name: Check source typography
         run: make check
+      - name: Check batch command failures propagate
+        shell: bash
+        run: |
+          stage="$(mktemp -d)"
+          trap 'rm -rf "$stage"' EXIT
+          for case in read_liberty read_verilog read_sdc read_spef link_design report_power report_area run_atpg; do
+            case "$case" in
+              read_*) printf '%s {%s}\n' "$case" "$stage/missing" >"$stage/batch.tcl" ;;
+              *) printf '%s\n' "$case" >"$stage/batch.tcl" ;;
+            esac
+            printf 'puts batch-continued\n' >>"$stage/batch.tcl"
+            status=0
+            ./bin/tempo -f "$stage/batch.tcl" >"$stage/output" 2>"$stage/error" || status=$?
+            if [[ "$status" != 1 ]] || grep -q 'batch-continued' "$stage/output"; then
+              printf 'Batch command %s failed to stop the script (exit %s)\n' "$case" "$status" >&2
+              exit 1
+            fi
+            grep -Eq 'file not found|must be loaded' "$stage/error"
+          done
+          printf 'puts batch-ok\n' >"$stage/batch.tcl"
+          test "$(./bin/tempo -f "$stage/batch.tcl")" = batch-ok

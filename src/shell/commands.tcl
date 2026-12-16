@@ -105,20 +105,35 @@ namespace eval ::tempo::shell {
         variable current_backward_prop
         variable current_slack_calc
 
-        if {$current_timing_graph eq ""} {
-            link_design
-        }
-
         set delay_type "max"
         set nworst 1
 
         for {set i 0} {$i < [llength $args]} {incr i} {
             set arg [lindex $args $i]
-            if {$arg eq "-delay_type" && $i + 1 < [llength $args]} {
-                set delay_type [lindex $args [incr i]]
-            } elseif {$arg eq "-nworst" && $i + 1 < [llength $args]} {
-                set nworst [lindex $args [incr i]]
+            switch -- $arg {
+                -delay_type - -nworst {
+                    if {$i + 1 >= [llength $args]} {
+                        return -code error "$arg requires a value"
+                    }
+                    set value [lindex $args [incr i]]
+                    if {$arg eq "-delay_type"} {
+                        if {$value ni {max min}} {
+                            return -code error "-delay_type must be max or min"
+                        }
+                        set delay_type $value
+                    } else {
+                        if {![string is integer -strict $value] || $value <= 0} {
+                            return -code error "-nworst must be a positive integer"
+                        }
+                        set nworst $value
+                    }
+                }
+                default { return -code error "unknown report_timing option: $arg" }
             }
+        }
+
+        if {$current_timing_graph eq ""} {
+            link_design
         }
 
         # 1. Analyze clock network

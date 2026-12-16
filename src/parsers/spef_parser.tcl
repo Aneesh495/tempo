@@ -26,6 +26,14 @@ namespace eval ::tempo::spef {
         method get_design_name {} { return $design_name }
         method set_design_name {name} { set design_name $name }
 
+        method set_parasitic_scale {directive scale} {
+            if {$directive eq "*C_UNIT"} {
+                set cap_unit $scale
+            } else {
+                set res_unit $scale
+            }
+        }
+
         method add_net {net_name total_cap} {
             dict set nets $net_name [dict create \
                 name $net_name \
@@ -118,6 +126,24 @@ namespace eval ::tempo::spef {
             # Header directives
             if {$first eq "*DESIGN"} {
                 $net_obj set_design_name [string trim [lindex $tokens 1] "\""]
+                continue
+            }
+            if {$first in {"*C_UNIT" "*R_UNIT"}} {
+                try {
+                    if {[llength $tokens] < 3} {
+                        error "missing multiplier or unit"
+                    }
+                    lassign $tokens directive multiplier unit
+                    set converter [expr {$directive eq "*C_UNIT" ? "to_ff" : "to_ohms"}]
+                    set scale [::tempo::units::$converter $multiplier $unit]
+                    if {!($scale > 0 && $scale < Inf)} {
+                        error "the multiplier must be positive and finite"
+                    }
+                    $net_obj set_parasitic_scale $directive $scale
+                } on error {message} {
+                    $net_obj destroy
+                    return -code error "Invalid SPEF $first declaration: $message"
+                }
                 continue
             }
             if {$first eq "*D_NET"} {

@@ -66,5 +66,20 @@ set sample_spef {
     $spef_net destroy
 }
 
+::tempo::test::test "Apply SPEF capacitance and resistance header scales" {
+    set input [string map {
+        "*C_UNIT 1.0 FF" "*C_UNIT 0.25 PF"
+        "*R_UNIT 1.0 OHM" "*R_UNIT 0.1 KOHM"
+    } $sample_spef]
+    set net [::tempo::spef::parse $input]
+    try {
+        ::tempo::test::assert_almost_equal [$net get_net_cap net_crit0] 3950.0
+        ::tempo::test::assert_almost_equal [dict get [$net get_net_node_caps net_crit0] net_crit0:1] 1550.0
+        ::tempo::test::assert_almost_equal [dict get [lindex [$net get_net_res_segments net_crit0] 0] res] 2250.0
+    } finally {
+        $net destroy
+    }
+}
+
 set code [::tempo::test::report]
 exit $code

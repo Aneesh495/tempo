@@ -119,12 +119,13 @@ namespace eval ::tempo::sdc {
         }
 
         method get_max_input_delay {port} {
-            set max_d 0.0
+            set max_d ""
             foreach entry [my get_input_delays $port] {
+                if {[dict get $entry type] ne "max"} { continue }
                 set d [dict get $entry delay]
-                if {$d > $max_d} { set max_d $d }
+                if {$max_d eq "" || $d > $max_d} { set max_d $d }
             }
-            return $max_d
+            return [expr {$max_d eq "" ? 0.0 : $max_d}]
         }
 
         method set_output_delay {port delay {clock ""} {delay_type "max"}} {
@@ -140,12 +141,13 @@ namespace eval ::tempo::sdc {
         }
 
         method get_max_output_delay {port} {
-            set max_d 0.0
+            set max_d ""
             foreach entry [my get_output_delays $port] {
+                if {[dict get $entry type] ne "max"} { continue }
                 set d [dict get $entry delay]
-                if {$d > $max_d} { set max_d $d }
+                if {$max_d eq "" || $d > $max_d} { set max_d $d }
             }
-            return $max_d
+            return [expr {$max_d eq "" ? 0.0 : $max_d}]
         }
 
         # Electrical environment constraints

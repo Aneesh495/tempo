@@ -78,5 +78,22 @@ set_multicycle_path 2 -setup -from [get_pins u_mul/Q] -to [get_pins u_acc/D]
     $constraints destroy
 }
 
+::tempo::test::test "Setup delay ignores min-only constraints and preserves negative maxima" {
+    set constraints [::tempo::sdc::Constraints new]
+    ::tempo::sdc::parser::evaluate {
+        set_input_delay -clock c -min 100 [get_ports input]
+        set_input_delay -clock c -max -8 [get_ports input]
+        set_input_delay -clock d -max -3 [get_ports input]
+        set_output_delay -clock c -min 900 [get_ports output]
+        set_output_delay -clock c -max -5 [get_ports output]
+        set_output_delay -clock c -min 25 [get_ports only_hold]
+    } $constraints
+    ::tempo::test::assert_almost_equal [$constraints get_max_input_delay input] -3.0
+    ::tempo::test::assert_almost_equal [$constraints get_max_output_delay output] -5.0
+    ::tempo::test::assert_almost_equal [$constraints get_max_output_delay only_hold] 0.0
+    ::tempo::test::assert_equal [llength [$constraints get_input_delays input]] 3
+    $constraints destroy
+}
+
 set code [::tempo::test::report]
 exit $code

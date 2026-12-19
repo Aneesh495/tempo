@@ -26,11 +26,18 @@ namespace eval ::tempo::sim::vcd {
                 if {$n ni $all_signals} { lappend all_signals $n }
             }
 
-            set sym_code 33 ;# ASCII 33 is '!'
+            set index 0
             foreach sig $all_signals {
-                dict set symbol_map $sig [format "%c" $sym_code]
-                incr sym_code
-                if {$sym_code == 127} { set sym_code 33 } ;# wrap or extend
+                # VCD identifiers can use every printable ASCII character.
+                # After the one-character codes, continue with !!, !", etc.
+                set code ""
+                set remaining $index
+                while {$remaining >= 0} {
+                    set code "[format %c [expr {33 + ($remaining % 94)}]]$code"
+                    set remaining [expr {$remaining / 94 - 1}]
+                }
+                dict set symbol_map $sig $code
+                incr index
             }
         }
 

@@ -155,6 +155,35 @@ $lib add_cell "DFF_X1" [dict create name "DFF_X1" area 6.0 is_sequential 1 pins 
     $nl destroy
 }
 
+::tempo::test::test "Keep distinct VCD identifiers beyond the single-character alphabet" {
+    set nl [::tempo::netlist::Netlist new "wide_waveform"]
+    for {set i 0} {$i < 100} {incr i} {
+        $nl add_port "in_$i" "INPUT"
+    }
+    set sim [::tempo::sim::Simulator new $nl $lib 10]
+    $sim reset
+    $sim schedule_input 5 "in_0" "0"
+    $sim schedule_input 10 "in_94" "1"
+    $sim run 20
+
+    set writer [::tempo::sim::vcd::VCDWriter new $sim $nl]
+    set waveform [$writer generate]
+    set ids [dict create]
+    foreach line [split $waveform "\n"] {
+        if {[regexp {^\$var wire 1 (\S+) (in_\d+) \$end$} $line -> id port]} {
+            dict set ids $port $id
+        }
+    }
+    ::tempo::test::assert_equal [dict size $ids] 100
+    ::tempo::test::assert_equal [llength [lsort -unique [dict values $ids]]] 100
+    ::tempo::test::assert_equal [string length [dict get $ids in_93]] 1
+    ::tempo::test::assert_equal [string length [dict get $ids in_94]] 2
+    ::tempo::test::assert_true [string match "*#10\n1[dict get $ids in_94]*" $waveform]
+    $writer destroy
+    $sim destroy
+    $nl destroy
+}
+
 ::tempo::test::suite "Hazard and Glitch Detection"
 
 ::tempo::test::test "Detect Static-1 hazard pulse" {

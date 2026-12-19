@@ -57,15 +57,27 @@ namespace eval ::tempo::sim::vcd {
             lappend lines "\$enddefinitions \$end"
             lappend lines "\$dumpvars"
 
-            # Initial dump at time 0
+            # The writer is commonly called after simulation. Recover the
+            # initial value from the first transition rather than using its end state.
+            set history [$simulator get_history]
+            set initial_values [dict create]
+            foreach event $history {
+                set net [dict get $event net]
+                if {[dict exists $symbol_map $net] && ![dict exists $initial_values $net]} {
+                    dict set initial_values $net [dict get $event old_val]
+                }
+            }
             dict for {sig sym} $symbol_map {
-                set val [$simulator get_net_value $sig]
+                if {[dict exists $initial_values $sig]} {
+                    set val [dict get $initial_values $sig]
+                } else {
+                    set val [$simulator get_net_value $sig]
+                }
                 lappend lines [format "%s%s" $val $sym]
             }
             lappend lines "\$end"
 
             # Replay history grouped by simulation timestamp
-            set history [$simulator get_history]
             set current_t -1
 
             foreach event $history {

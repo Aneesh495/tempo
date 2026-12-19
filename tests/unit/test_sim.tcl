@@ -155,6 +155,24 @@ $lib add_cell "DFF_X1" [dict create name "DFF_X1" area 6.0 is_sequential 1 pins 
     $nl destroy
 }
 
+::tempo::test::test "VCD starts with pre-transition values instead of the final state" {
+    set nl [::tempo::netlist::Netlist new "initial_waveform"]
+    $nl add_port "in" "INPUT"
+    set sim [::tempo::sim::Simulator new $nl $lib 10]
+    $sim reset
+    $sim schedule_input 5 "in" "0"
+    $sim schedule_input 10 "in" "1"
+    $sim run 20
+
+    set writer [::tempo::sim::vcd::VCDWriter new $sim $nl]
+    set waveform [$writer generate]
+    ::tempo::test::assert_true [regexp {\$dumpvars\nX!\n\$end\n#5\n0!\n#10\n1!} $waveform]
+
+    $writer destroy
+    $sim destroy
+    $nl destroy
+}
+
 ::tempo::test::test "Keep distinct VCD identifiers beyond the single-character alphabet" {
     set nl [::tempo::netlist::Netlist new "wide_waveform"]
     for {set i 0} {$i < 100} {incr i} {

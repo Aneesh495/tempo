@@ -81,5 +81,13 @@ set sample_spef {
     }
 }
 
+::tempo::test::test "Invalid SPEF releases its unfinished network" {
+    set prior [llength [info class instances ::tempo::spef::SpefNetwork]]
+    foreach data [list {*D_NET net invalid} "*D_NET net 1\n*CAP\n1 node invalid" "*D_NET net 1\n*RES\n1 n1 n2 invalid" {*C_UNIT 1 unknown}] {
+        ::tempo::test::assert_equal [catch {::tempo::spef::parse $data}] 1
+        ::tempo::test::assert_equal [llength [info class instances ::tempo::spef::SpefNetwork]] $prior
+    }
+}
+
 set code [::tempo::test::report]
 exit $code

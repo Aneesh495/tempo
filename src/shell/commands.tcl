@@ -107,11 +107,16 @@ namespace eval ::tempo::shell {
 
         set delay_type "max"
         set nworst 1
+        set seen_options {}
 
         for {set i 0} {$i < [llength $args]} {incr i} {
             set arg [lindex $args $i]
             switch -- $arg {
                 -delay_type - -nworst {
+                    if {[dict exists $seen_options $arg]} {
+                        return -code error "duplicate report_timing option: $arg"
+                    }
+                    dict set seen_options $arg 1
                     if {$i + 1 >= [llength $args]} {
                         return -code error "$arg requires a value"
                     }

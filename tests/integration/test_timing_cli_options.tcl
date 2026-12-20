@@ -11,6 +11,8 @@ foreach {args diagnostic} {
     {-delay_type slow}        {must be max or min}
     {-nworst 0}               {must be a positive integer}
     {-nworst foo}             {must be a positive integer}
+    {-nworst 2 -nworst 3}      {duplicate report_timing option: -nworst}
+    {-delay_type min -delay_type max} {duplicate report_timing option: -delay_type}
     {-nworste 2}              {unknown report_timing option}
     {-delay_type min -nworst 2} {must be loaded prior to linking}
 } {

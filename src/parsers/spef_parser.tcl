@@ -98,6 +98,16 @@ namespace eval ::tempo::spef {
     # Parse SPEF text content
     proc parse {content} {
         set net_obj [::tempo::spef::SpefNetwork new]
+        try {
+            populate $net_obj $content
+        } on error {message options} {
+            $net_obj destroy
+            return -options $options $message
+        }
+        return $net_obj
+    }
+
+    proc populate {net_obj content} {
         set lines [split $content "\n"]
         set len [llength $lines]
 
@@ -141,7 +151,6 @@ namespace eval ::tempo::spef {
                     }
                     $net_obj set_parasitic_scale $directive $scale
                 } on error {message} {
-                    $net_obj destroy
                     return -code error "Invalid SPEF $first declaration: $message"
                 }
                 continue
@@ -202,8 +211,6 @@ namespace eval ::tempo::spef {
                 }
             }
         }
-
-        return $net_obj
     }
 
     proc parse_file {filepath} {

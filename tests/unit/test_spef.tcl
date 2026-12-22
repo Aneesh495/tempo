@@ -89,5 +89,18 @@ set sample_spef {
     }
 }
 
+::tempo::test::test "SPEF rejects incomplete net headers and orphan data sections" {
+    foreach input [list {*D_NET} {*D_NET net} "*CAP\n1 orphan 1" "*RES\n1 a b 2" "*CONN\n*P in I"] {
+        set code [catch {::tempo::spef::parse $input} result]
+        if {$code == 0} { $result destroy }
+        ::tempo::test::assert_equal $code 1
+    }
+    set net [::tempo::spef::parse "*D_NET zero 0\n*CAP\n1 n 0\n*END"]
+    try {
+        ::tempo::test::assert_true [$net has_net zero]
+        ::tempo::test::assert_almost_equal [$net get_net_cap zero] 0.0
+    } finally { $net destroy }
+}
+
 set code [::tempo::test::report]
 exit $code

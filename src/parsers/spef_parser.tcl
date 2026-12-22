@@ -156,14 +156,17 @@ namespace eval ::tempo::spef {
                 continue
             }
             if {$first eq "*D_NET"} {
-                set cur_net [lindex $tokens 1]
-                set tot_cap 0.0
-                if {[llength $tokens] >= 3} {
-                    set tot_cap [expr {[lindex $tokens 2] + 0.0}]
+                if {[llength $tokens] < 3} {
+                    error "SPEF *D_NET requires a name and total capacitance"
                 }
+                set cur_net [lindex $tokens 1]
+                set tot_cap [expr {[lindex $tokens 2] + 0.0}]
                 $net_obj add_net $cur_net $tot_cap
                 set cur_section "D_NET"
                 continue
+            }
+            if {$first in {"*CONN" "*CAP" "*RES"} && $cur_net eq ""} {
+                error "SPEF $first section outside *D_NET"
             }
             if {$first eq "*CONN"} {
                 set cur_section "CONN"

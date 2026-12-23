@@ -156,6 +156,22 @@ source [file join $root_dir "src" "core" "netlist.tcl"]
     $g destroy
 }
 
+::tempo::test::test "Reject reserved edge metadata without mutating topology" {
+    set g [::tempo::graph::Graph new]
+    foreach key {id src dst type} {
+        ::tempo::test::assert_error {
+            $g add_edge A B DEFAULT [dict create $key C]
+        }
+    }
+    ::tempo::test::assert_equal [$g node_count] 0
+    ::tempo::test::assert_equal [$g edge_count] 0
+    set edge [$g add_edge A B NET_ARC [dict create net wire]]
+    ::tempo::test::assert_equal $edge e_1
+    ::tempo::test::assert_equal [dict get [$g get_edge $edge] net] wire
+    ::tempo::test::assert_equal [$g topological_sort] {A B}
+    $g destroy
+}
+
 ::tempo::test::test "Cycle detection and Tarjan SCC" {
     set g [::tempo::graph::Graph new]
     $g add_node "X"

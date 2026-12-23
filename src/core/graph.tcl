@@ -86,6 +86,13 @@ namespace eval ::tempo::graph {
 
         # Add directed edge from src to dst
         method add_edge {src dst {type "DEFAULT"} {data {}}} {
+            # Structural fields are owned by the graph, not edge metadata.
+            # Validate before allocating nodes or an edge ID.
+            foreach key {id src dst type} {
+                if {[dict exists $data $key]} {
+                    return -code error "Reserved edge metadata key: $key"
+                }
+            }
             if {![my has_node $src]} { my add_node $src }
             if {![my has_node $dst]} { my add_node $dst }
 

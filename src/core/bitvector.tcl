@@ -189,6 +189,8 @@ namespace eval ::tempo::logic {
         if {$nb eq "0"} { return $na }
         if {$na eq "1"} { return [d_not $nb] }
         if {$nb eq "1"} { return [d_not $na] }
+        # Two unknown logic values need not represent the same signal.
+        if {$na eq "x" || $nb eq "x"} { return "x" }
         if {$na eq $nb} { return "0" }
         if {($na eq "d" && $nb eq "d_bar") || ($na eq "d_bar" && $nb eq "d")} {
             return "1"

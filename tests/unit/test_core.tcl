@@ -91,6 +91,17 @@ source [file join $root_dir "src" "core" "netlist.tcl"]
     ::tempo::test::assert_equal [::tempo::logic::d_xor "d" "1"] "d_bar" "D XOR 1 is D_BAR"
 }
 
+::tempo::test::test "Roth XOR propagates independent unknown operands" {
+    foreach state {0 1 x d d_bar} {
+        ::tempo::test::assert_equal [::tempo::logic::d_xor x $state] x
+        ::tempo::test::assert_equal [::tempo::logic::d_xor $state X] x
+    }
+    foreach state {0 1 d d_bar} {
+        ::tempo::test::assert_equal [::tempo::logic::d_xor $state $state] 0
+    }
+    ::tempo::test::assert_equal [::tempo::logic::d_xor d d_bar] 1
+}
+
 ::tempo::test::suite "Arbitrary-Width Bitvectors"
 
 ::tempo::test::test "Bitvector creation and slicing" {

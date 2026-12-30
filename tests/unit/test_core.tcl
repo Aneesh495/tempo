@@ -222,6 +222,34 @@ source [file join $root_dir "src" "core" "netlist.tcl"]
     $g destroy
 }
 
+
+::tempo::test::test "Indexed FIFO preserves literal graph order and unique neighbors" {
+    set g [::tempo::graph::Graph new]
+    set expected {}
+    for {set i 0} {$i < 1024} {incr i} {
+        set id "source $i"
+        $g add_node $id
+        lappend expected $id
+    }
+    $g add_node sink
+    foreach id $expected {
+        $g add_edge $id sink
+        $g add_edge $id sink
+        ::tempo::test::assert_equal [$g get_successors $id] {sink}
+    }
+    ::tempo::test::assert_equal [$g get_predecessors sink] $expected
+    lappend expected sink
+    set report [$g topological_sort_with_stats]
+    ::tempo::test::assert_equal [dict get $report order] $expected
+    ::tempo::test::assert_equal [$g topological_sort] $expected
+    ::tempo::test::assert_equal [dict get $report queue_pops] 1025
+    ::tempo::test::assert_equal [dict get $report edge_visits] 2048
+    # The literal prior FIFO after each pop contains 1023, 1022, ..., 0
+    # remaining source nodes. Report logical suffix entries, not elapsed time.
+    puts "Indexed FIFO: 1025 actual dequeues, 2048 edge visits; 523776 modeled old suffix entries avoided"
+    $g destroy
+}
+
 ::tempo::test::suite "Netlist Representation"
 
 ::tempo::test::test "Netlist building, connectivity, and sanity" {

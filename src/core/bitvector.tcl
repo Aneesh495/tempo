@@ -291,14 +291,33 @@ namespace eval ::tempo::bv {
     #   1'b1     -> 1
     #   32'h0    -> 32 zeros
     #   123      -> 32-bit decimal equivalent
+    # Tcl's numeric syntax gives a leading zero octal meaning. Verilog
+    # decimal digits (including declared widths) are explicitly base ten.
+    proc decimal_digits {digits} {
+        if {![regexp {^[0-9]+$} $digits]} {
+            return -code error "Invalid decimal literal digits: '$digits'"
+        }
+        set value 0
+        foreach digit [split $digits ""] {
+            set value [expr {$value * 10 + [scan $digit %d]}]
+        }
+        return $value
+    }
+
     proc parse_literal {str} {
         set trimmed [string trim $str]
         # Match sized literal: <size>'<base><value>
         if {[regexp -nocase {^(\d+)\s*'\s*([bhdBHD])\s*([0-9a-fA-FxXzZ_]+)$} $trimmed -> size base val]} {
+            set size [decimal_digits $size]
+            if {$size <= 0} { return -code error "Literal width must be positive" }
             set clean_val [string map {"_" ""} $val]
+            if {$clean_val eq ""} { return -code error "Literal requires digits" }
             switch -exact -- [string tolower $base] {
                 "b" {
                     set bits [string toupper $clean_val]
+                    if {![regexp {^[01XZ]+$} $bits]} {
+                        return -code error "Invalid binary literal digits: '$clean_val'"
+                    }
                     if {[string length $bits] < $size} {
                         # Sign or zero extend
                         set pad_bit "0"
@@ -340,14 +359,18 @@ namespace eval ::tempo::bv {
                     }
                     if {[string length $bits] < $size} {
                         set pad_len [expr {$size - [string length $bits]}]
-                        set bits "[string repeat {0} $pad_len]$bits"
+                        set pad_bit "0"
+                        if {[string index $bits 0] in {X Z}} {
+                            set pad_bit [string index $bits 0]
+                        }
+                        set bits "[string repeat $pad_bit $pad_len]$bits"
                     } elseif {[string length $bits] > $size} {
                         set bits [string range $bits end-[expr {$size - 1}] end]
                     }
                     return $bits
                 }
                 "d" {
-                    set int_val [expr {$clean_val + 0}]
+                    set int_val [decimal_digits $clean_val]
                     return [from_uint $int_val $size]
                 }
             }

@@ -132,6 +132,26 @@ source [file join $root_dir "src" "core" "netlist.tcl"]
     ::tempo::test::assert_equal $hex_str "a5"
 }
 
+::tempo::test::test "Literal parsing preserves decimal digits and four-state extension" {
+    foreach {literal expected} {
+        8'hx XXXXXXXX
+        8'hz ZZZZZZZZ
+        12'hx1 XXXXXXXX0001
+        12'hz1 ZZZZZZZZ0001
+        8'd010 00001010
+        8'd09 00001001
+        08'd10 00001010
+        4'bx XXXX
+        4'bz ZZZZ
+        4'b10110 0110
+    } {
+        ::tempo::test::assert_equal [::tempo::bv::parse_literal $literal] $expected $literal
+    }
+    ::tempo::test::assert_error {::tempo::bv::parse_literal "4'b1020"}
+    ::tempo::test::assert_error {::tempo::bv::parse_literal "4'dA"}
+    ::tempo::test::assert_error {::tempo::bv::parse_literal "0'b1"}
+}
+
 ::tempo::test::test "Bitvector operations" {
     set b1 "1100"
     set b2 "1010"

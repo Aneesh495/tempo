@@ -135,9 +135,11 @@ namespace eval ::tempo::graph {
 
         method get_predecessors {node} {
             set preds [list]
+            set seen [dict create]
             foreach eid [my get_in_edges $node] {
                 set src [dict get [dict get $edges $eid] src]
-                if {$src ni $preds} {
+                if {![dict exists $seen $src]} {
+                    dict set seen $src 1
                     lappend preds $src
                 }
             }
@@ -146,9 +148,11 @@ namespace eval ::tempo::graph {
 
         method get_successors {node} {
             set succs [list]
+            set seen [dict create]
             foreach eid [my get_out_edges $node] {
                 set dst [dict get [dict get $edges $eid] dst]
-                if {$dst ni $succs} {
+                if {![dict exists $seen $dst]} {
+                    dict set seen $dst 1
                     lappend succs $dst
                 }
             }
@@ -175,6 +179,12 @@ namespace eval ::tempo::graph {
         # Returns ordered list of node IDs.
         # Throws error if cycle exists.
         method topological_sort {} {
+            return [dict get [my topological_sort_with_stats] order]
+        }
+
+        # Actual queue and edge visits; retaining a head index avoids repeated
+        # construction of the remaining FIFO suffix without changing order.
+        method topological_sort_with_stats {} {
             set in_degree [dict create]
             set zero_queue [list]
 
@@ -187,13 +197,16 @@ namespace eval ::tempo::graph {
             }
 
             set topo_order [list]
+            set head 0
+            set edge_visits 0
 
-            while {[llength $zero_queue] > 0} {
-                set curr [lindex $zero_queue 0]
-                set zero_queue [lrange $zero_queue 1 end]
+            while {$head < [llength $zero_queue]} {
+                set curr [lindex $zero_queue $head]
+                incr head
                 lappend topo_order $curr
 
                 foreach eid [my get_out_edges $curr] {
+                    incr edge_visits
                     set dst [dict get [dict get $edges $eid] dst]
                     set cur_deg [dict get $in_degree $dst]
                     incr cur_deg -1
@@ -214,7 +227,7 @@ namespace eval ::tempo::graph {
                 return -code error "Graph contains directed cycles. Cycle members: \[[join $cycle_nodes {, }]\]"
             }
 
-            return $topo_order
+            return [dict create order $topo_order queue_pops $head edge_visits $edge_visits]
         }
 
         # Tarjan's Strongly Connected Components (SCC) algorithm
